@@ -237,7 +237,10 @@ class _HomeContent extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Add your first cash bill to start tracking balances.',
+                      'Add your first cash bill to start tracking balances. A '
+                      'new customer has to exist on the Customers page first, '
+                      'because the bill, the statement link and the payment '
+                      'claim all point at that profile.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           fontSize: 12.5,
@@ -251,6 +254,28 @@ class _HomeContent extends ConsumerWidget {
                         ),
                       ),
                       child: const Text('Add transaction'),
+                    ),
+                    // Without this the empty ledger is a dead end on a fresh
+                    // account: the form refuses a sale whose customer does not
+                    // exist yet, so nothing appears to happen.
+                    TextButton(
+                      onPressed: () async {
+                        final added = await ref
+                            .read(transactionsProvider.notifier)
+                            .seedDemo();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              added
+                                  ? 'Demo transactions loaded.'
+                                  : 'You already have transactions - demo data '
+                                      'was not added.',
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text('Load demo data'),
                     ),
                   ],
                 ),

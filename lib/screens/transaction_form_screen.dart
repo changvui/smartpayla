@@ -10,7 +10,6 @@ import 'package:uuid/uuid.dart';
 import '../models/customer.dart';
 import '../models/payment.dart';
 import '../models/transaction.dart';
-import '../services/scanned_bill.dart';
 import '../state/providers.dart';
 import '../theme.dart';
 import '../utils/names.dart';
@@ -125,10 +124,27 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   /// Nothing is overwritten blindly: existing text wins, and the agent still
   /// has to press Save, so a misread bill can be corrected before it is stored.
   Future<void> _scanReceipt() async {
-    final scanned = await Navigator.of(context).push<ScannedBill>(
+    final capture = await Navigator.of(context).push<ScannedCapture>(
       MaterialPageRoute(builder: (_) => const OcrScannerScreen()),
     );
-    if (scanned == null || !mounted) return;
+    if (capture == null || !mounted) return;
+    final scanned = capture.bill;
+
+    // The photograph the agent scanned is the bill itself, so it becomes the
+    // evidence in one step instead of asking for the same picture twice. It is
+    // stored as a data URI for the same reason the picker does: a temporary
+    // path would not survive a different device.
+    if (_receiptPath == null && capture.imagePath != null) {
+      try {
+        final bytes = await XFile(capture.imagePath!).readAsBytes();
+        if (!mounted) return;
+        setState(() {
+          _receiptPath = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+        });
+      } catch (_) {
+        // The fields still arrive; the agent can attach the photo by hand.
+      }
+    }
 
     // The scanned lines replace the empty rows, so a bill with three items
     // arrives as three rows instead of one total the agent has to split.
@@ -197,7 +213,10 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Filled from the scanned bill — please check every field.'),
+        content: Text(
+          'Filled from the scanned bill, photo attached \u2014 please check '
+          'every field.',
+        ),
         duration: Duration(seconds: 3),
       ),
     );

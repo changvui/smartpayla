@@ -14,6 +14,15 @@ import '../widgets/common.dart';
 /// Pops with a [ScannedBill] when the agent confirms, or with `null` when they
 /// back out. Nothing is saved here, so an unreadable photo can never create a
 /// half-filled transaction.
+/// What the scanner hands back: the parsed fields and the photograph they came
+/// from, so the form can use the same image as the bill's evidence.
+class ScannedCapture {
+  const ScannedCapture({required this.bill, this.imagePath});
+
+  final ScannedBill bill;
+  final String? imagePath;
+}
+
 class OcrScannerScreen extends StatefulWidget {
   const OcrScannerScreen({super.key});
 
@@ -227,7 +236,10 @@ class _OcrScannerScreenState extends State<OcrScannerScreen> {
                 width: double.infinity,
                 height: 52,
                 child: FilledButton.icon(
-                  onPressed: () => Navigator.pop(context, _result),
+                  onPressed: () => Navigator.pop(
+              context,
+              ScannedCapture(bill: _result!, imagePath: _imagePath),
+            ),
                   icon: const Icon(Icons.check_rounded, size: 18),
                   label: const Text('Use these details'),
                 ),

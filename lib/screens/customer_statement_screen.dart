@@ -277,27 +277,36 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen>
     // Declared money is not confirmed money, but the customer should see it
     // against the bill it will settle: allocate it oldest bill first, exactly
     // as the ledger will.
-    // Oldest bill first, the same order the ledger uses, so the customer sees
-    // which bill the declared money will settle.
+    // A declaration names the bills it is meant to settle, and the ledger
+    // allocates inside that selection. Showing the money against a different
+    // bill was the mismatch that put a Pending badge on a bill with nothing
+    // waiting for it, so the same rule is applied here: honour the selection,
+    // and fall back to oldest-bill-first only for a declaration that carries no
+    // bill ids.
     final pendingForBill = <String, List<PendingDeclaration>>{};
-    var leftToAllocate =
-        _pendingDecls.fold<double>(0, (sum, d) => sum + d.amount);
-    for (final bill in bills) {
-      if (leftToAllocate <= 0) break;
-      final id = (bill['id'] ?? '').toString();
-      final balance = (bill['balance'] as num?)?.toDouble() ?? 0;
-      final take = balance < leftToAllocate ? balance : leftToAllocate;
-      // Keep the declarations that fall inside this bill, newest last.
-      final held = <PendingDeclaration>[];
-      var room = take;
-      for (final decl in _pendingDecls) {
-        if (room <= 0) break;
-        if (held.contains(decl)) continue;
-        held.add(decl);
-        room -= decl.amount;
+    final billById = {
+      for (final bill in bills) (bill['id'] ?? '').toString(): bill,
+    };
+    for (final decl in _pendingDecls) {
+      final named = decl.billIds.where(billById.containsKey).toList();
+      if (named.isNotEmpty) {
+        for (final id in named) {
+          pendingForBill.putIfAbsent(id, () => []).add(decl);
+        }
+        continue;
       }
-      pendingForBill[id] = held;
-      leftToAllocate -= take;
+      // No selection: settle the oldest bill first, skipping bills that the
+      // earlier declarations already cover.
+      for (final bill in bills) {
+        final id = (bill['id'] ?? '').toString();
+        final balance = (bill['balance'] as num?)?.toDouble() ?? 0;
+        final covered = (pendingForBill[id] ?? const [])
+            .fold<double>(0, (sum, d) => sum + d.amount);
+        if (covered < balance - 0.005) {
+          pendingForBill.putIfAbsent(id, () => []).add(decl);
+          break;
+        }
+      }
     }
 
     if (_paidNow == 0) {
@@ -830,9 +839,9 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen>
     final evidence = bill['evidence']?.toString();
     final evidenceNote = (bill['evidenceNote'] ?? '').toString();
     final total = (bill['total'] as num?)?.toDouble() ?? 0;
-    final billId = (bill['id'] ?? '').toString();
-    final isPending =
-        _pendingDecls.any((d) => d.billIds.contains(billId));
+    // The list handed in is already allocated to this bill, so the badge and
+    // the dialog cannot disagree with the amount shown under Paid.
+    final isPending = pending.isNotEmpty;
     final paid = (bill['paid'] as num?)?.toDouble() ?? 0;
     final balance = (bill['balance'] as num?)?.toDouble() ?? 0;
 
@@ -1095,8 +1104,13 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen>
     final gateway = PaymentGateway.isConfigured;
     final hasQr = qr != null && qr.isNotEmpty;
     final pending = _pendingDecls;
-    final declaredTotal =
-        pending.fold<double>(0, (sum, d) => sum + d.amount);
+    // Only the declarations that name one of the selected bills reduce what is
+    // payable here; money declared against another bill cannot discount this one.
+    final declaredTotal = pending
+        .where(
+          (d) => d.billIds.isEmpty || d.billIds.any(_selected.contains),
+        )
+        .fold<double>(0, (sum, d) => sum + d.amount);
 
     // The ledger balance, and what is actually left to charge: money the
     // customer already declared is waiting for the agent, so paying it again

@@ -76,70 +76,98 @@ class LocalTransactionRepository implements TransactionRepository {
   }
 
   @override
+  /// Five demonstration sales, one per status the app can show.
+  ///
+  /// Each carries what a real sale needs - customer, item, amount, a bill
+  /// number, a bill date and an evidence note - so the ledger, the aging chart,
+  /// the reminder list and the statement all look like a working account rather
+  /// than an empty shell. Dates are relative to "today", so the statuses stay
+  /// correct whenever the demo runs.
   Future<bool> seedDemo() async {
     final existing = await getAll();
     if (existing.isNotEmpty) return false;
 
     final now = DateTime.now();
+    DateTime days(int offset) => now.subtract(Duration(days: offset));
     const uuid = Uuid();
+
     final demo = <Transaction>[
-      Transaction(
-        id: uuid.v4(),
-        customerName: 'Ahmad Faizal',
-        itemDescription: 'Catering order — 80 pax',
-        totalAmount: 1200,
-        advancePaid: 400,
-        dueDate: now.subtract(const Duration(days: 12)),
-        status: PaymentStatus.partial,
-        createdAt: now.subtract(const Duration(days: 20)),
-        updatedAt: now.subtract(const Duration(days: 2)),
-      ),
-      Transaction(
-        id: uuid.v4(),
-        customerName: 'Siti Nurhaliza',
-        itemDescription: 'Tupperware set — 3 boxes',
-        totalAmount: 350,
-        advancePaid: 0,
-        dueDate: now.subtract(const Duration(days: 45)),
-        status: PaymentStatus.unpaid,
-        createdAt: now.subtract(const Duration(days: 50)),
-        updatedAt: now.subtract(const Duration(days: 5)),
-      ),
-      Transaction(
-        id: uuid.v4(),
-        customerName: 'Lim Wei Jie',
-        itemDescription: 'Custom curtain — living room',
-        totalAmount: 880,
-        advancePaid: 880,
-        dueDate: now.subtract(const Duration(days: 6)),
-        status: PaymentStatus.paid,
-        createdAt: now.subtract(const Duration(days: 30)),
-        updatedAt: now.subtract(const Duration(days: 1)),
-        finishDate: now.subtract(const Duration(days: 8)),
-        invoiceNumber: 'INV-2026-041',
-      ),
-      Transaction(
-        id: uuid.v4(),
-        customerName: 'Rajesh Kumar',
-        itemDescription: 'Event lighting package',
-        totalAmount: 2400,
-        advancePaid: 1000,
-        dueDate: now.subtract(const Duration(days: 75)),
-        status: PaymentStatus.partial,
-        createdAt: now.subtract(const Duration(days: 90)),
-        updatedAt: now.subtract(const Duration(days: 10)),
-        cashBillNumber: 'CB-0912',
-      ),
+      // On time: due in three weeks, nothing paid yet.
       Transaction(
         id: uuid.v4(),
         customerName: 'Nur Aisyah',
-        itemDescription: 'Seminar package — 40 pax',
+        itemDescription: 'Seminar package - 40 pax',
         totalAmount: 600,
         advancePaid: 0,
-        dueDate: now.add(const Duration(days: 12)),
+        dueDate: now.add(const Duration(days: 21)),
         status: PaymentStatus.unpaid,
-        createdAt: now.subtract(const Duration(days: 2)),
-        updatedAt: now.subtract(const Duration(days: 2)),
+        createdAt: days(2),
+        updatedAt: days(2),
+        cashBillNumber: 'CB-261201-6601',
+        cashBillDate: days(2),
+        evidenceReason: 'Bill handed to the customer at the venue.',
+      ),
+      // Due soon: inside the reminder window.
+      Transaction(
+        id: uuid.v4(),
+        customerName: 'Kerry Tan',
+        itemDescription: 'Lunch catering - 30 pax',
+        totalAmount: 335,
+        advancePaid: 0,
+        dueDate: now.add(const Duration(days: 3)),
+        status: PaymentStatus.unpaid,
+        createdAt: days(6),
+        updatedAt: days(1),
+        cashBillNumber: 'CB-261127-3350',
+        cashBillDate: days(6),
+        evidenceReason: 'Order taken by phone; bill sent as a photo.',
+      ),
+      // Partial: half paid, still inside its own due date, so the badge reads
+      // Partial rather than Overdue (overdue outranks partial on purpose).
+      Transaction(
+        id: uuid.v4(),
+        customerName: 'Ahmad Faizal',
+        itemDescription: 'Catering order - 80 pax',
+        totalAmount: 1200,
+        advancePaid: 400,
+        dueDate: now.add(const Duration(days: 10)),
+        status: PaymentStatus.partial,
+        createdAt: days(20),
+        updatedAt: days(2),
+        cashBillNumber: 'CB-261113-1200',
+        cashBillDate: days(20),
+        evidenceReason: 'Deposit receipt filed with the order form.',
+      ),
+      // Overdue and unpaid.
+      Transaction(
+        id: uuid.v4(),
+        customerName: 'Siti Nurhaliza',
+        itemDescription: 'Tupperware set - 3 boxes',
+        totalAmount: 222,
+        advancePaid: 0,
+        dueDate: days(45),
+        status: PaymentStatus.unpaid,
+        createdAt: days(50),
+        updatedAt: days(5),
+        cashBillNumber: 'CB-261014-2220',
+        cashBillDate: days(50),
+        evidenceReason: 'Customer kept the paper bill.',
+      ),
+      // Paid in full.
+      Transaction(
+        id: uuid.v4(),
+        customerName: 'Lim Wei Jie',
+        itemDescription: 'Custom curtain - living room',
+        totalAmount: 880,
+        advancePaid: 880,
+        dueDate: days(6),
+        status: PaymentStatus.paid,
+        createdAt: days(30),
+        updatedAt: days(1),
+        cashBillNumber: 'CB-261103-8800',
+        cashBillDate: days(30),
+        finishDate: days(8),
+        evidenceReason: 'Signed bill collected on delivery.',
       ),
     ];
     await _write(demo);

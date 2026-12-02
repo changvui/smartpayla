@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:image_picker/image_picker.dart';
 
+import '../models/customer.dart';
 import '../models/reminder.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/reminder_service.dart';
@@ -84,6 +85,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void dispose() {
     _rateController.dispose();
     super.dispose();
+  }
+
+  /// Seeds the ledger and the customer profiles the demo bills name, so a
+  /// statement can be published for them and the sale form can select them.
+  Future<void> _seedDemo() async {
+    final added = await ref.read(transactionsProvider.notifier).seedDemo();
+    if (!mounted) return;
+
+    const people = <(String, String)>[
+      ('Nur Aisyah', '012-660 1120'),
+      ('Kerry Tan', '012-335 4455'),
+      ('Ahmad Faizal', '019-400 7788'),
+      ('Siti Nurhaliza', '013-222 9090'),
+      ('Lim Wei Jie', '016-880 1234'),
+    ];
+    if (added) {
+      final existing = ref.read(customerProvider).valueOrNull ?? const [];
+      final known = existing.map((c) => c.name.toLowerCase()).toSet();
+      final notifier = ref.read(customerProvider.notifier);
+      for (final (name, phone) in people) {
+        if (known.contains(name.toLowerCase())) continue;
+        await notifier.addCustomer(
+          Customer(id: '', name: name, phone: phone, address: 'Kuala Lumpur'),
+        );
+      }
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          added
+              ? 'Five demo bills and their customers were loaded.'
+              : 'Your ledger already has bills, so the demo data was not added. '
+                  'Clear it first if you want a fresh set.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -165,6 +203,45 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             'built-in templates.',
                     style: TextStyle(
                         fontSize: 11.5, color: mutedColor, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+
+            // Demonstration data. Placed in Settings rather than on the
+            // dashboard so it can be re-run before a demo without hunting for
+            // an empty ledger.
+            const SectionHeader(title: 'Demo data'),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Load five demonstration bills',
+                    style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: textColor),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'One on time, one due soon, one overdue, one part paid and '
+                    'one paid. Each carries the customer, item, amount, bill '
+                    'number, bill date and evidence note a real sale needs, so '
+                    'the ledger, aging chart, reminders and statements all have '
+                    'something to show.',
+                    style: TextStyle(
+                        fontSize: 11.5, color: mutedColor, height: 1.4),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _seedDemo,
+                      icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                      label: const Text('Load demo bills'),
+                    ),
                   ),
                 ],
               ),

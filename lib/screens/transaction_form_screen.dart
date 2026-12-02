@@ -49,8 +49,6 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   /// already paid. A paid bill without proof of payment is a claim, not a
   /// record.
   String? _paymentProof;
-  /// True while the proof is the bill photograph, so the UI can say so.
-  bool _proofFromBill = false;
   bool _uploadingProof = false;
   bool _paymentProofMissing = false;
   late final TextEditingController _item;
@@ -142,10 +140,6 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         if (!mounted) return;
         setState(() {
           _receiptPath = 'data:image/jpeg;base64,${base64Encode(bytes)}';
-          if (_paymentProofRequired && _paymentProof == null) {
-            _paymentProof = _receiptPath;
-            _proofFromBill = true;
-          }
         });
       } catch (_) {
         // The fields still arrive; the agent can attach the photo by hand.
@@ -451,10 +445,6 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       setState(() {
         _receiptPath = dataUri;
         _uploadingBill = false;
-        if (_paymentProofRequired && _paymentProof == null) {
-          _paymentProof = dataUri;
-          _proofFromBill = true;
-        }
       });
     } catch (error) {
       if (!mounted) return;
@@ -501,10 +491,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     }
   }
 
-  void _removePaymentProof() => setState(() {
-        _paymentProof = null;
-        _proofFromBill = false;
-      });
+  void _removePaymentProof() => setState(() => _paymentProof = null);
 
   @override
   void dispose() {
@@ -582,14 +569,6 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   void _setStatus(PaymentStatus status) {
     setState(() {
       _status = status;
-      // For a cash sale the signed bill is the receipt. Reusing the photo
-      // already attached means the agent photographs the paper once, not twice.
-      if (status != PaymentStatus.unpaid &&
-          _paymentProof == null &&
-          _receiptPath != null) {
-        _paymentProof = _receiptPath;
-        _proofFromBill = true;
-      }
       if (status == PaymentStatus.paid) {
         _advance.text = _numberText(_totalValue);
       } else if (status == PaymentStatus.unpaid) {
@@ -1023,25 +1002,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                         ),
                         const SizedBox(height: 4),
                         _EvidenceCheck(
-                          label: _proofFromBill
-                              ? 'Payment evidence (the bill photo)'
-                              : 'Payment evidence',
+                          label: 'Payment evidence',
                           done: _paymentProof != null,
                         ),
-                        if (_proofFromBill)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Text(
-                              'The bill photo is used as the proof of payment, '
-                              'because a signed bill is the receipt. Attach a '
-                              'separate one if you have it.',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: mutedColor,
-                                height: 1.35,
-                              ),
-                            ),
-                          ),
                       ],
                       const SizedBox(height: 12),
                       if (_uploadingProof)

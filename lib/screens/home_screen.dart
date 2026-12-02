@@ -119,7 +119,14 @@ class _HomeContent extends ConsumerWidget {
       aging[t.agingBucket] = (aging[t.agingBucket] ?? 0) + t.balanceDue;
     }
 
-    final recent = inPeriod.take(3).toList();
+    // "Recent" is not a flow measure: it means the bills touched last, so it
+    // must not disappear when the month selector points at an empty month.
+    final recent = (List<Transaction>.from(transactions)
+          ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt)))
+        .take(3)
+        .toList();
+    final monthLabel =
+        month == null ? null : DateFormat('MMMM yyyy').format(month);
 
     return PageWidth(
       child: RefreshIndicator(
@@ -207,6 +214,43 @@ class _HomeContent extends ConsumerWidget {
             ),
             
             const SizedBox(height: 22),
+            if (monthLabel != null &&
+                inPeriod.isEmpty &&
+                transactions.isNotEmpty) ...[
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'No bills dated $monthLabel. The collected and '
+                        'commission figures above follow that month; the list '
+                        'below is the latest bills from every month.',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.35,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => ref
+                          .read(dashboardMonthProvider.notifier)
+                          .state = null,
+                      child: const Text('All months',
+                          style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             SectionHeader(
               title: 'Recent transactions',
               actionLabel: transactions.isEmpty ? null : 'See all',

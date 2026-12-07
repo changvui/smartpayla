@@ -1125,7 +1125,11 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen>
         ? (double.tryParse(_customAmountText.replaceAll(',', '.')) ?? 0)
         : remaining;
     final payableNow = entered.clamp(0.0, remaining).toDouble();
-    final cappedAt = _customAmount && entered > remaining + 0.005;
+    // Nothing left to charge: the whole balance is already declared. Showing a
+    // zero amount, a zero button or a "maximum is RM 0.00" note only confuses.
+    final nothingDue = remaining <= 0.005;
+    final cappedAt =
+        !nothingDue && _customAmount && entered > remaining + 0.005;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -1145,12 +1149,15 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen>
               color: _ink,
             ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            _payingLabel(bills, payableNow),
-            style: const TextStyle(fontSize: 12, color: _muted),
-          ),
+          if (!nothingDue) ...[
+            const SizedBox(height: 2),
+            Text(
+              _payingLabel(bills, payableNow),
+              style: const TextStyle(fontSize: 12, color: _muted),
+            ),
+          ],
           const SizedBox(height: 8),
+          if (!nothingDue)
           Center(
             child: Column(
               children: [
@@ -1220,7 +1227,7 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen>
             _pendingPanel(pending, agentPhone, payableNow),
             const SizedBox(height: 14),
           ],
-          if (remaining <= 0.005)
+          if (nothingDue)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),
@@ -1228,10 +1235,15 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen>
                 color: _blueSoft,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Text(
-                'Everything you owe is already declared and waiting for the '
-                'agent. Nothing more is due right now.',
-                style: TextStyle(fontSize: 12.5, color: _ink, height: 1.45),
+              child: Text(
+                'Nothing left to pay on this bill. The ${_money(declaredTotal)} '
+                'you declared is with the agent, and the balance drops as soon as '
+                'they confirm it.',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: _ink,
+                  height: 1.45,
+                ),
               ),
             )
           else ...[

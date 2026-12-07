@@ -313,8 +313,7 @@ class _HomeContent extends ConsumerWidget {
                             content: Text(
                               added
                                   ? 'Demo transactions loaded.'
-                                  : 'You already have transactions - demo data '
-                                      'was not added.',
+                                  : 'Every demo bill is already in this ledger.',
                             ),
                           ),
                         );

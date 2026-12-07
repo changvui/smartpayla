@@ -150,8 +150,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         content: Text(
           added
               ? 'Five demo bills, their customers and their payments were loaded.'
-              : 'Your ledger already has bills, so the demo data was not added. '
-                  'Clear it first if you want a fresh set.',
+              : 'Every demo bill is already in this ledger.',
         ),
       ),
     );

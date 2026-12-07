@@ -89,7 +89,6 @@ class LocalTransactionRepository implements TransactionRepository {
   /// correct whenever the demo runs.
   Future<bool> seedDemo() async {
     final existing = await getAll();
-    if (existing.isNotEmpty) return false;
 
     final now = DateTime.now();
     DateTime days(int offset) => now.subtract(Duration(days: offset));
@@ -175,7 +174,18 @@ class LocalTransactionRepository implements TransactionRepository {
       ),
     ];
 
-    await _write(demo);
+    // Appending rather than refusing: a ledger that already has bills still
+    // needs the demonstration set, and the bill number makes the check stable
+    // even though every run allocates new ids.
+    final known = existing
+        .map((t) => t.cashBillNumber)
+        .whereType<String>()
+        .toSet();
+    final added = demo
+        .where((d) => d.cashBillNumber == null || !known.contains(d.cashBillNumber))
+        .toList();
+    if (added.isEmpty) return false;
+    await _write([...existing, ...added]);
     return true;
   }
 

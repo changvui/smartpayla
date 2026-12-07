@@ -374,8 +374,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       SnackBar(
         content: Text(
           added
-              ? 'Demo transactions loaded.'
-              : 'You already have transactions — demo data was not added.',
+              ? 'Demo bills loaded.'
+              : 'Every demo bill is already in this ledger.',
         ),
       ),
     );

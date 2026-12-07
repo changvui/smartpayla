@@ -1292,15 +1292,19 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen>
             children: [
               const Icon(Icons.credit_card_rounded, size: 18, color: _blue),
               const SizedBox(width: 8),
-              const Text(
-                'Pay by card',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: _ink,
+              const Expanded(
+                child: Text(
+                  'Pay by card',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: _ink,
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -1372,15 +1376,19 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen>
                 children: [
                   const Icon(Icons.qr_code_2_rounded, size: 18, color: _blue),
                   const SizedBox(width: 8),
-                  const Text(
-                    'Pay by DuitNow / transfer',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
+                  const Expanded(
+                    child: Text(
+                      'Pay by DuitNow / transfer',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: _ink,
+                      ),
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 6),
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

@@ -49,7 +49,8 @@ class TransactionTile extends StatelessWidget {
                 : mutedColor;
 
     return AppCard(
-      padding: EdgeInsets.all(compact ? 12 : 14),
+      padding: EdgeInsets.fromLTRB(compact ? 14 : 16, compact ? 14 : 16,
+            compact ? 10 : 12, compact ? 14 : 16),
       onTap: onTap,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -101,7 +102,7 @@ class TransactionTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12, color: mutedColor), // 👈 Fixed for Dark Mode
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Row(
                   children: [
                     Text(
@@ -109,24 +110,31 @@ class TransactionTile extends StatelessWidget {
                       style: TextStyle(
                         fontSize: compact ? 13 : 14,
                         fontWeight: FontWeight.w800,
-                        color: textColor, // 👈 Fixed for Dark Mode
+                        color: textColor,
                       ),
                     ),
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 6),
                     Text(
                       'balance',
                       style: TextStyle(
                         fontSize: 10.5,
-                        color: mutedColor, // 👈 Fixed for Dark Mode
+                        color: mutedColor,
                       ),
                     ),
-                    const Spacer(),
-                    Text(
-                      _dueLabel,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: dueColor,
+                    // A fixed gap and a shrinkable label: on a phone the two
+                    // used to run into each other ("RM 600.00 balanceDue 29 Dec").
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _dueLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: dueColor,
+                        ),
                       ),
                     ),
                   ],

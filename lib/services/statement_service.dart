@@ -63,7 +63,7 @@ class StatementService {
 
     final bills = <Map<String, dynamic>>[];
     var totalBalance = 0.0;
-    var evidenceBudget = 2; // keep the snapshot well under the 1 MiB limit
+    var evidenceBudget = 4; // keep the snapshot well under the 1 MiB limit
 
     for (final txn in openBills) {
       final payments = paymentsByTransaction[txn.id] ?? const <Payment>[];
@@ -78,6 +78,19 @@ class StatementService {
       }
 
       totalBalance += balance;
+      // The last few payments travel with the bill, so the customer can see
+      // what the Paid figure is made of instead of one number they have to trust.
+      final recent = payments.toList()
+        ..sort((a, b) => b.paidAt.compareTo(a.paidAt));
+      final paymentRows = recent.take(3).map((p) {
+        return <String, dynamic>{
+          'amount': p.amount,
+          'method': p.method.name,
+          'receiptNo': p.receiptNo,
+          'paidAt': p.paidAt.toIso8601String(),
+        };
+      }).toList();
+
       bills.add({
         'id': txn.id,
         'billNo': txn.cashBillNumber ?? txn.invoiceNumber ?? '',
@@ -85,6 +98,7 @@ class StatementService {
         'total': txn.totalAmount,
         'paid': paid,
         'balance': balance,
+        'payments': paymentRows,
         'dueDate': txn.dueDate.toIso8601String(),
         'daysOverdue': txn.daysOverdue,
         'status': txn.displayStatus,

@@ -844,6 +844,10 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen>
     final isPending = pending.isNotEmpty;
     final paid = (bill['paid'] as num?)?.toDouble() ?? 0;
     final balance = (bill['balance'] as num?)?.toDouble() ?? 0;
+    final payments = (bill['payments'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
 
     return Material(
       color: Colors.white,
@@ -970,6 +974,59 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen>
               ),
             ],
           ),
+          // What the Paid figure is made of. A customer who has paid twice
+          // should see both payments, not one number.
+          if (payments.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+              decoration: BoxDecoration(
+                color: _blueSoft.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Payments received',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: _muted,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  for (final p in payments)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${_shortDate(p['paidAt'])} \u00b7 '
+                              '${_methodLabel(p['method'])}',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: _ink,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            _money((p['amount'] as num?)?.toDouble() ?? 0),
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: _ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Row(
             children: [
@@ -2010,6 +2067,18 @@ class _CustomerStatementScreenState extends State<CustomerStatementScreen>
         SnackBar(content: Text('Payment recorded elsewhere: $error')),
       );
     }
+  }
+
+  String _shortDate(Object? value) {
+    final at = DateTime.tryParse(value?.toString() ?? '');
+    if (at == null) return '';
+    return DateFormat('d MMM').format(at);
+  }
+
+  String _methodLabel(Object? value) {
+    final raw = (value ?? '').toString();
+    if (raw.isEmpty) return 'Payment';
+    return raw[0].toUpperCase() + raw.substring(1);
   }
 
   PendingDeclaration _toPending(Map<String, dynamic> entry) {

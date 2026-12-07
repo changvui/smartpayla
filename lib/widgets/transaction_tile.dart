@@ -31,7 +31,12 @@ class TransactionTile extends StatelessWidget {
       final days = transaction.daysUntilDue;
       return 'Due in $days ${days == 1 ? 'day' : 'days'}';
     }
-    return 'Due ${shortDate(transaction.dueDate)}';
+    // The year is noise on a list an agent reads every day, and dropping it is
+    // what keeps the line from wrapping in the first place.
+    final due = transaction.dueDate;
+    return due.year == DateTime.now().year
+        ? 'Due ${shortDate(due).replaceAll(' ${due.year}', '')}'
+        : 'Due ${shortDate(due)}';
   }
 
   @override
@@ -125,13 +130,17 @@ class TransactionTile extends StatelessWidget {
                     // used to run into each other ("RM 600.00 balanceDue 29 Dec").
                     const SizedBox(width: 12),
                     Expanded(
+                      // No ellipsis: a cut-off "Due in 3 d..." reads worse than
+                      // a second line, and the label is short enough that the
+                      // wrap only happens on a very narrow screen.
                       child: Text(
                         _dueLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.right,
+                        softWrap: true,
+                        maxLines: 2,
                         style: TextStyle(
                           fontSize: 10.5,
+                          height: 1.25,
                           fontWeight: FontWeight.w600,
                           color: dueColor,
                         ),

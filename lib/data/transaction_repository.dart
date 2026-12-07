@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/transaction.dart';
+import '../services/demo_evidence.dart';
 
 abstract class TransactionRepository {
   Future<List<Transaction>> getAll();
@@ -11,6 +12,9 @@ abstract class TransactionRepository {
   Future<void> delete(String id);
   Future<void> clear();
   Future<bool> seedDemo();
+
+  /// Draws the paper for demonstration bills that have no photograph.
+  Future<int> attachDemoEvidence({String shopName});
 }
 
 /// Increment 1 stores data on the device. The rest of the app talks only to
@@ -170,7 +174,45 @@ class LocalTransactionRepository implements TransactionRepository {
         evidenceReason: 'Signed bill collected on delivery.',
       ),
     ];
+
     await _write(demo);
     return true;
+  }
+
+  /// Draws the paper for demonstration bills that have no photograph.
+  ///
+  /// Kept out of [seedDemo] on purpose: drawing needs a real rasteriser, and a
+  /// widget test that seeds the ledger must not wait on one.
+  @override
+  Future<int> attachDemoEvidence({String shopName = 'Kedai SmartPayLA'}) async {
+    final items = await getAll();
+    final updated = <Transaction>[];
+    var attached = 0;
+    for (final bill in items) {
+      final hasPhoto = (bill.receiptImagePath ?? '').isNotEmpty;
+      if (hasPhoto) {
+        updated.add(bill);
+        continue;
+      }
+      final image = await DemoEvidence.cashBill(
+        shopName: shopName,
+        customer: bill.customerName,
+        billNo: bill.cashBillNumber ?? 'CB-DEMO',
+        date: bill.cashBillDate ?? bill.createdAt,
+        lines: [
+          (
+            bill.itemDescription.isEmpty ? 'Sale' : bill.itemDescription,
+            1,
+            bill.totalAmount,
+          ),
+        ],
+        total: bill.totalAmount,
+        paid: bill.advancePaid >= bill.totalAmount - 0.005,
+      );
+      updated.add(bill.copyWith(receiptImagePath: image));
+      attached++;
+    }
+    if (attached > 0) await _write(updated);
+    return attached;
   }
 }

@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/customer.dart';
+import '../models/payment.dart';
 import '../models/reminder.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/reminder_service.dart';
@@ -111,12 +112,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         );
       }
     }
+    if (added) {
+      // Paper for the bills, and a payment entry for the ones that already
+      // record money, so no screen opens onto an empty evidence slot.
+      try {
+        await ref
+            .read(transactionsProvider.notifier)
+            .attachDemoEvidence(shopName: 'Kedai SmartPayLA');
+      } catch (_) {
+        // A device without a rasteriser keeps the bills; only the photo is lost.
+      }
+      // The two bills that record money received need a payment entry too,
+      // otherwise their history is empty and the receipt has nothing to show.
+      await ref.read(transactionsProvider.notifier).refresh();
+      final bills = ref.read(transactionsProvider).valueOrNull ?? const [];
+      final payments = ref.read(paymentServiceProvider);
+      final owner = ref.read(dataOwnerProvider);
+      for (final bill in bills) {
+        if (bill.advancePaid <= 0) continue;
+        try {
+          await payments.record(
+            ownerUid: owner,
+            transaction: bill,
+            amount: bill.advancePaid,
+            method: PaymentMethod.duitnow,
+            note: 'Demo payment received before the demonstration',
+            skipOpeningBalance: true,
+          );
+        } catch (_) {
+          // Not signed in, or the ledger already has this payment.
+        }
+      }
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           added
-              ? 'Five demo bills and their customers were loaded.'
+              ? 'Five demo bills, their customers and their payments were loaded.'
               : 'Your ledger already has bills, so the demo data was not added. '
                   'Clear it first if you want a fresh set.',
         ),

@@ -87,6 +87,14 @@ class TransactionsNotifier extends AsyncNotifier<List<Transaction>> {
     return initial;
   }
 
+  /// Draws bills for the demonstration ledger; called by Settings, never by a
+  /// widget test.
+  Future<int> attachDemoEvidence({String shopName = 'Kedai SmartPayLA'}) async {
+    final attached = await _repo.attachDemoEvidence(shopName: shopName);
+    if (attached > 0) await refresh();
+    return attached;
+  }
+
   void _startCloud() {
     final cloud = _cloud;
     if (!cloud.enabled) return;

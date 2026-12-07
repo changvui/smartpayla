@@ -112,16 +112,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         );
       }
     }
+    // Paper for any bill that has none, whether it was just added or arrived
+    // from an older run that had no photographs.
+    try {
+      await ref
+          .read(transactionsProvider.notifier)
+          .attachDemoEvidence(shopName: 'Kedai SmartPayLA');
+    } catch (_) {
+      // A device without a rasteriser keeps the bills; only the photo is lost.
+    }
     if (added) {
-      // Paper for the bills, and a payment entry for the ones that already
-      // record money, so no screen opens onto an empty evidence slot.
-      try {
-        await ref
-            .read(transactionsProvider.notifier)
-            .attachDemoEvidence(shopName: 'Kedai SmartPayLA');
-      } catch (_) {
-        // A device without a rasteriser keeps the bills; only the photo is lost.
-      }
       // The two bills that record money received need a payment entry too,
       // otherwise their history is empty and the receipt has nothing to show.
       await ref.read(transactionsProvider.notifier).refresh();
